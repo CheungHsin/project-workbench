@@ -1,0 +1,52 @@
+{
+  "name": "devdock",
+  "version": "1.4.0",
+  "description": "本地开发项目管理与启动工具",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "start": "node scripts/start.mjs",
+    "test": "node scripts/test.mjs",
+    "check": "node scripts/check.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.57.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.2",
+    "electron": "44.7.2",
+    "electron-builder": "26.15.3",
+    "jsdom": "29.1.1",
+    "prettier": "3.9.10",
+    "vite": "8.3.4"
+  },
+  "build": {
+    "appId": "com.devdock.projectmanager",
+    "productName": "项目坞",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "DevDock-${version}-Windows.exe"
+    }
+  }
+}

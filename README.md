@@ -1,2 +1,136 @@
-# project-workbench
-This is a quick-start workbench developed by an individual, used for initiating and managing project specifications after AI programming. In this way, there is no need to use the command line or similar methods to open it later. You can directly open the project with just one buttonb
+# 项目坞 DevDock
+
+React + Electron 开发的 Windows 本地项目管理工具。选择项目文件夹后识别技术栈和启动脚本，后续在卡片或列表中一键启动，不必反复找目录和输入命令。
+
+## 使用
+
+优先使用 `release/DevDock-1.4.0-Windows.exe` 便携版，双击即可打开，无需安装 Node.js 来运行管理工具本身。被管理项目仍然需要自己的运行环境和依赖。
+
+1. 点击“导入项目”，选择本地项目文件夹。
+2. 确认识别到的启动命令，填写名称、描述、分类；也可完全自定义命令。
+3. 保存后点击“启动项目”。查看实时日志，启动本地 Web 服务时可以点击“打开网页”。
+4. 可以停止、重启、收藏、搜索，或切换列表／卡片视图。
+
+首次使用不会自动安装被管理项目的依赖，也不会自动启动项目。命令在指定运行目录内执行，Windows 使用 cmd 命令语法，支持 `&&`。请使用前台运行的命令；`start`、后台守护或脱离父进程的命令无法可靠跟踪。可选择“前后端项目”，在同一条记录中配置两个服务并一起启动。
+
+## 项目识别
+
+| 项目类型                     | 识别方式                                                     | 启动建议                                               |
+| ---------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
+| Node.js / React / Next.js 等 | package.json、packageManager、锁文件                         | 优先 dev、start、serve，支持 npm/pnpm/yarn/bun         |
+| Python                       | pyproject.toml、requirements.txt、main.py、app.py、manage.py | Python、Django、FastAPI、Flask，识别 .venv、uv、Poetry |
+| Spring Boot                  | pom.xml、build.gradle / build.gradle.kts                     | Maven / Gradle，优先 Windows Wrapper                   |
+| Go                           | go.mod + main.go                                             | go run .                                               |
+| Rust                         | Cargo.toml                                                   | cargo run                                              |
+| .NET                         | .csproj                                                      | dotnet run --project                                   |
+| Laravel                      | artisan                                                      | php artisan serve                                      |
+| 其他                         | 自定义目录                                                   | 自定义启动命令                                         |
+
+识别是基于文件的建议，特殊项目仍需调整启动命令。选择混合目录时会浅层发现子项目，可选择子项目作为运行目录；不会递归扫描磁盘。
+
+## 自己启动源码
+
+需要 Node.js 22.12+ 和 npm。所有终端命令均在本项目根目录执行。
+
+```powershell
+npm install
+npm run dev
+```
+
+`npm run dev` 由你主动执行时启动 Vite 和桌面窗口。Vite host 是 `0.0.0.0`，端口 5173，固定端口避免错误连接到其他服务。
+
+加载生产界面：
+
+```powershell
+npm run build
+npm start
+```
+
+仅预览网页界面可使用 `npm run dev:web`。浏览器预览不能选择本地文件夹或管理进程。
+
+验证与打包：
+
+```powershell
+npm run check
+npm test
+npm run build
+npm run pack
+```
+
+打包不会启动应用。Windows 便携版保存在 `release`，构建界面在 `dist`，工具缓存在 `.cache`，临时文件在 `.tmp`。首次打包需要下载 Electron / NSIS 相关工具。
+
+## 数据与进程
+
+- 桌面便携版把配置保存在 `%APPDATA%/DevDock/projects.json`；源码 dev/start 模式保存在项目内 `.tmp/app-data/projects.json`。设置界面显示实际文件位置。
+- 分类、收藏、名称、目录、命令和视图设置会保存；运行状态不持久化，下次打开不会误显示已运行。
+- 设置页支持 JSON 配置导出和合并导入。按项目目录去重；导入不会执行命令，自动打开网页选项会关闭。
+- 移除项目只移除库记录；删除分类把项目移动到未分类，都不删除源码。
+- 日志使用 UTF-8，保留最近 800 行及 600 KB 文本，可清空或导出，应用关闭后不保留日志。
+- 停止仅针对本应用创建的进程树；正常退出会提示停止仍在运行的项目。外部终止应用、系统崩溃等强制退出不保证清理子进程。
+- 启动成功表示进程已经创建，不代表服务健康检查通过。网页按钮根据日志中的本机 HTTP 地址显示。
+
+## v1.4.0：同一项目前后端一起启动
+
+在“导入项目”或“编辑项目”中切换“单项目 / 前后端项目”。选择“前后端项目”后，分别填写后端和前端的运行目录、启动命令、服务端口；保存后仍是一张项目卡片。保存配置不会启动项目。
+
+- 后端目录填写 Java 命令的运行目录，保留自己的 `java -jar ...` 命令，例如实际监听端口为 8553。
+- 前端目录选择包含 `package.json` 的文件夹，命令可用 `npm run dev -- --port 5175 --strictPort`，服务端口填写 5175。
+- 点击“启动项目”分别创建两个独立进程，不依靠 `&&` 串联长期运行命令；“停止项目”和“重新启动”覆盖两个服务。
+- 日志面板显示每个服务的运行状态、PID 和端口，可查看全部日志或仅查看某一端。部分启动失败时保留已运行服务，显示“部分异常”，可补启未运行服务或停止整个项目。
+- “端口与进程”先选择后端或前端，再检查对应端口；释放选中服务的端口不会重启另一端已正常运行的服务。结束占用仍需核对并确认进程身份。
+- 切回“单项目”时保留前端配置，下次可切回继续编辑；单项目模式只运行主服务。旧版单命令项目保持兼容，升级后无需重新导入。
+
+服务端口字段用于诊断和启动前检查，不会修改服务自身的监听端口。普通启动只检查用户保存或命令中明确指定的端口；环境文件、Vite 配置和技术栈默认值仍可辅助诊断，不据此阻断启动。Spring Boot 的 `Port ... was already in use` 日志会显示具体原因。
+
+## 目录
+
+- `src/`：React 界面与弹窗。
+- `electron/main.cjs`：窗口、受限 IPC、原生选择器和退出清理。
+- `electron/preload.cjs`：隔离通信桥。
+- `electron/core/`：文件识别、项目库原子写入、进程与日志管理。
+- `scripts/`：本地启动、检查、打包及品牌图标生成。
+- `tests/`：核心行为与无浏览器界面测试。
+
+界面不开启 Node 集成，启用上下文隔离与 sandbox，生产资源使用自定义协议。参考：[Electron 上下文隔离](https://www.electronjs.org/docs/latest/tutorial/context-isolation)、[Electron 安全指南](https://www.electronjs.org/docs/latest/tutorial/security/)、[Vite server.host](https://vite.dev/config/server-options#server-host)。
+
+## 端口被占用时
+
+v1.1.0 提供两个入口：项目卡片的“更多操作 → 端口与进程”，以及日志面板顶部的“端口与进程”。日志提示 EADDRINUSE 或端口占用时，还会直接显示“查看占用进程”。
+
+- 自动读取启动参数、package.json 脚本、.env 中的 PORT 等配置；也可以手动填写端口，或在编辑项目时保存“服务端口”。不会修改被管理项目的 .env。
+- “结束占用进程”显示 PID、程序路径、命令和监听地址，经确认后只结束选中的 PID 及其进程树。
+- “释放端口并启动”先停止本项目的受管理进程，确认其他占用者，再核实端口没有监听进程后执行启动命令。
+- 操作前复核进程创建时间，防止旧 PID 被其他程序重用；系统关键进程、项目坞自身和无法核实身份的进程不能在界面结束。
+- “未运行”表示当前没有项目坞管理的运行实例，不代表该端口没有其他程序监听。没有监听进程时仍然失败，可能是保留端口、端口配置错误或项目自身启动问题，需要根据日志继续判断。
+- 升级时退出旧版，再打开新版，项目库路径不变，不必重新导入。
+
+端口和 PID 查询参考 [Windows netstat](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat)，进程身份查询参考 [Win32_Process](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-process)。
+
+## v1.2.0：启动恢复与项目资料
+
+- 启动检查中可点击“取消启动”，也可直接重新启动；较旧请求完成后不会覆盖新的操作。目录检查与停止流程均有超时，失败后仍能重试。
+- 命令进程退出后及时更新状态，结束进程树期间等待清理完成再启动新实例；停止全部期间拒绝新启动，退出流程覆盖尚在检查端口的启动任务。
+- Windows 系统工具输出兼容 UTF-8、GBK 与 UTF-16。结束占用时若进程已退出，会重新核实而不是显示乱码或误报失败。
+- 端口弹窗保留失败前的 PID、启动命令和路径，标记为上次查询结果；长错误自动换行。处理启动时可切到日志面板取消操作，叠加弹窗仅最上层接收键盘操作。
+
+点击项目卡片／列表中的名称，或“更多操作 → 项目详情”，即可在应用内查看：
+
+1. **项目概览**：用途、README 标题、技术栈、版本、包管理器、启动命令、服务端口与依赖提示。
+2. **README**：按需读取项目根目录的说明文件，在页面内查看原文。仅显示前 256 KB，不加载远程图片，也不执行文档中的命令。
+3. **常用命令**：查看项目清单中的脚本，点击“设为启动命令”进入配置表单，保存后通过现有启动入口执行；不会自动执行脚本。
+
+导入识别会优先提取 README 的首个介绍段落，缺失时使用 package.json 的 description。已有手工描述不会被自动覆盖；在详情中点击“采用项目介绍”后，介绍才会保存到卡片。分类、标签与用途说明均可在页面内调整，已保存的介绍也可直接搜索。运行中需先停止，再编辑配置。
+
+若命令窗口已经关闭，但端口仍被脱离父进程的服务占用，请使用“端口与进程”重新检查并按身份确认释放。应用不会根据进程名称批量结束未知程序。
+
+## v1.3.0：环境变量与配置文件
+
+在“项目详情 → 环境与配置”中，直接选择、查看、修改和保存项目配置，不需要打开编辑器。列表只读取文件信息，点击文件名后才读取正文。
+
+- `.env`、`.env.local`、`.env.development` 等可用变量表格增删改；所有值默认隐藏，可显式显示。注释、空行、BOM、换行和未修改的引号保持原样。多行、插值或复杂转义使用原文模式，避免改变含义。
+- 普通配置支持 `package.json`、`tsconfig`／`jsconfig`、Vite 等 `*.config.*`、`pyproject.toml`、Spring `application*`、.NET `appsettings*`、`.npmrc`、`.yarnrc.yml`、Compose 文件，以及 `config/`、`src/main/resources/` 下限定深度的文本配置。
+- 可用“打开或新建”创建 `.env.local` 等受支持文件；只在已有父目录中创建文件。保存前校验 JSON／JSONC 格式，错误不会写入磁盘。
+- 保存比较读取时的文件版本；其他程序改动过文件时，保留草稿并提示重新读取。切换文件、切换页签、关闭详情或启动项目之前，会提醒处理未保存修改。
+- 运行中的项目可查看配置，停止后才能保存。保存不会自动启动或重启项目；退出会等待已发出的保存完成，保存失败会保留窗口。
+
+环境变量保存在项目文件中，由项目自己的 dotenv、Vite 或其他加载机制读取，不修改系统环境变量，也不自动向任意进程注入 `.env`。配置正文不进入项目库导出、运行日志或浏览器存储。每个文件最多 256 KiB，列表最多显示 100 个文件，目录扫描有数量和深度限制；不能在此编辑符号链接、越界路径和二进制文件。
